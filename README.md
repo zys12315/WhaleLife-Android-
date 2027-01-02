@@ -1,5 +1,5 @@
 # WhaleLife Android 移植版
-
+该项目原作者：@b站 紫杉樹
 [![Android](https://img.shields.io/badge/Android-7.0%2B-brightgreen)](#安装包信息)
 [![Arch](https://img.shields.io/badge/CPU-arm64--v8a-blue)](#安装包信息)
 [![Version](https://img.shields.io/badge/WhaleLife-0.1.44%20r11-purple)](#版本变化)
