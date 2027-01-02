@@ -1,203 +1,253 @@
 # WhaleLife Android 移植版
 
-[![Android](https://img.shields.io/badge/Android-7.0%2B-brightgreen)](https://www.android.com/)
-[![Arch](https://img.shields.io/badge/CPU-arm64--v8a-blue)](#已知限制与不足)
-[![Version](https://img.shields.io/badge/WhaleLife-0.1.44%20r7-purple)](#安装包信息)
+[![Android](https://img.shields.io/badge/Android-7.0%2B-brightgreen)](#安装包信息)
+[![Arch](https://img.shields.io/badge/CPU-arm64--v8a-blue)](#安装包信息)
+[![Version](https://img.shields.io/badge/WhaleLife-0.1.44%20r11-purple)](#版本变化)
 [![License](https://img.shields.io/badge/License-AGPL--3.0--only-orange)](#许可与致谢)
 
-把 [WhaleLife](https://github.com/iinukami/whalelife) v0.1.44 移植为可直接侧载安装的 Android APK：**内嵌 Termux 的 Node.js 24（aarch64）运行库与 WhaleLife 源码**，由纯 Java 的 WebView 外壳 + 前台服务负责释放文件、启动 Node 进程并打开本地控制台。**不需要 root、不需要 Termux、不需要电脑，自带 6 个常用插件。**
+在 Android 手机上运行 [WhaleLife](https://github.com/iinukami/whalelife)，与「鲸鲸」对话、切换人格、管理记忆，也可以把它接入 QQ 私聊和群聊。
 
-> **免责声明**：这是社区向的**非官方移植**，与原作者及官方团队无关。原项目适用 AGPL-3.0-only 及附加条款，请保留原项目的 `NOTICE.md`、`LICENSE`、`LICENSE-ADDITIONAL` 署名，不得冒认原作。本仓库不提供任何模型 API Key，也不托管任何 QQ / 机器人账号。
+APK 内置 Node.js 24、本地 Web 控制台和 **9 个插件**。日常聊天不需要电脑、root、Termux 或 Shizuku。安装后填入自己的模型 API 地址、密钥和模型名即可开始。
+
+**[下载 APK / 查看 Releases](https://github.com/zys12315/WhaleLife-Android-/releases)** · [安装说明](#安装说明) · [内置插件](#内置插件) · [接入 QQ](#接入-qq) · [常见问题](#常见问题)
+
+> [!NOTE]
+> 这是基于 WhaleLife **v0.1.44** 的非官方 Android 移植，**r11** 是移植版的修订号。项目不提供模型密钥、QQ 账号或机器人凭据。
+
+---
+
+## 版本变化
+
+### r11：修复 Shizuku，收紧脚本与触控权限
+
+- **Shizuku 授权**：补齐 r10 安装包缺少的 8 个通信类。构建时会检查这些类是否真正打进 APK。已有真机反馈确认授权正常。
+- **命令执行**：Shizuku Shell 不再尝试进入应用私有任务目录，避免因目录权限不足导致启动失败。需要传入或导出文件时，请选择 Node.js。
+- **触控坐标**：设置页和触控服务改用同一套屏幕尺寸，减少显示范围与实际坐标不一致的问题。
+- **权限边界**：「电脑与文件」只接受来自 Web 控制台会话的脚本执行和触控请求。QQ 消息与自主任务不能触发这两类操作。Node.js 子任务不再继承内部桥接令牌和端口。
+
+### 从 r7 升级，还能用到这些功能
+
+| 版本 | 主要变化 |
+|---|---|
+| r8 | 新增 QQ 官方机器人私聊，不再必须自备 OneBot 服务；支持在控制台更新 WhaleLife 本体源码 |
+| r9 | 支持 QQ 官方机器人群内 @、人格选择、黑白名单，以及从「最近对话」管理用户、群和群成员 |
+| r10 | 新增「图库」「电脑与文件」和可选的 Shizuku 集成；更换静音通知渠道，增加通知权限引导 |
+
+> **已有用户请注意：** 控制台的「检查更新」只更新 WhaleLife 本体。要获得 r11 的 Android 修复和内置插件改动，请备份重要数据后，使用同签名 APK **直接覆盖安装，不要先卸载**。
 
 ---
 
 ## 功能一览
 
-| 能力 | 状态 |
+| 功能 | Android 版说明 |
 |---|---|
-| 核心对话、会话、人格、记忆、模型配置 | 可用（与原版一致） |
-| Web 控制台（默认仅监听 `127.0.0.1`） | 可用 |
-| TLS 根证书与 DNS 兜底 | 已内置，修复 Android 环境证书报错 |
-| 宿主在线更新 / 官方启动器 | 已禁用（更新请替换 APK） |
-| 内置插件 | QQ、QQ 空间、网上冲浪、B 站、视听理解、自主性 |
-| 插件市场在线安装 / 更新 | 不可用（Android 无官方发行包） |
-
----
+| 对话与记忆 | 管理会话、人格和记忆，自行配置模型服务商 |
+| 本地控制台 | 通过应用内 WebView 打开，默认只监听 `127.0.0.1` |
+| QQ 接入 | 可选 QQ 开放平台官方机器人或已有的 OneBot v11 服务 |
+| 图库与图片理解 | 管理表情和图片，生成 WebP 缩略图；图片理解需配置相应模型 |
+| 文件与文档 | 浏览、搜索、读写文件，生成 Word、Markdown、HTML 文档 |
+| 脚本与触控 | Node.js 使用应用权限；Shizuku Shell 和模拟触控需另行授权 |
+| 前台服务 | 通知显示启动与运行状态，点按返回控制台，也可直接停止服务 |
+| 网络与更新 | 内置 TLS 根证书和 DNS 备用解析；本体更新支持校验、试运行与失败回退 |
 
 ## 安装包信息
 
-> 发布时如更换文件名或重新打包，请同步更新下表的大小与 SHA-256。
+在 [Releases](https://github.com/zys12315/WhaleLife-Android-/releases) 中找到 **r11**，展开 **Assets**。只想使用应用，下载 APK 即可。如果下载的是 `whalelife-0.1.44-android移植版r11.zip`，先解压，再点里面的 APK。GitHub 自动生成的 `Source code (zip)` 不是安装包。
 
 | 项目 | 内容 |
 |---|---|
-| 文件名 | `whalelife-0.1.44-android-arm64-r7.apk` |
-| 大小 | 51,888,093 字节（约 50 MB） |
-| SHA-256 | `59a2379e33e728361150cd86c29ad7ffc6e4d5c8be218dd7a7858d6fe76475d1` |
+| APK 文件名 | `whalelife-0.1.44-android-arm64-r11.apk` |
+| 大小 | 52,784,346 字节（约 50.34 MiB） |
 | 应用名 / 包名 | WhaleLife 移植 / `org.whalelife.port` |
-| 版本 | 0.1.44.7（versionCode 7，r7 内置插件版） |
-| 系统要求 | Android 7.0+（minSdk 24，targetSdk 28） |
-| CPU 架构 | **仅 arm64-v8a（64 位 ARM）** |
-| 签名 | 自签名（v2 + v3）；无 Google Play 上架 |
-| 权限 | `INTERNET`、`FOREGROUND_SERVICE`、`WAKE_LOCK`、`POST_NOTIFICATIONS` |
-| 存储占用 | APK 约 50 MB + 首次启动解压约 150 MB，建议预留 350 MB 以上 |
+| APK 版本 | `0.1.44.11`（versionCode 11） |
+| 随包本体 | WhaleLife `0.1.44` |
+| 系统要求 | Android 7.0 起（minSdk 24，targetSdk 28）；实际兼容性以设备为准 |
+| CPU 架构 | **仅 arm64-v8a**（64 位 ARM） |
+| 签名 | APK v2 / v3 验签通过，签名证书与 r10 一致 |
+| 存储空间 | 建议至少预留 350 MB；后续图库、记忆和备份另计 |
 
-校验文件完整性（可选）：
+**APK 的 SHA-256**（如果下载的是 ZIP，请校验解压后的 APK）：
+
+```text
+806076acb53335c757ad8810ab9f636951d662f2a4474925476598564dd3cf18
+```
+
+<details>
+<summary>查看签名证书指纹和电脑端校验命令</summary>
+
+签名证书 SHA-256，用于核对签名身份，与上方的文件摘要不同：
+
+```text
+9fc4b3f51a9eb4246bf7845f01af53087fa5162c9d4e464e5265b98270af65cc
+```
 
 ```bash
-sha256sum whalelife-0.1.44-android-arm64-r7.apk
-# Windows: certutil -hashfile whalelife-0.1.44-android-arm64-r7.apk SHA256
+# Linux
+sha256sum whalelife-0.1.44-android-arm64-r11.apk
+
+# Windows
+certutil -hashfile whalelife-0.1.44-android-arm64-r11.apk SHA256
 ```
+
+</details>
 
 ---
 
 ## 安装说明
 
-### 1. 手机直接安装（推荐，无需电脑）
+### 手机直接安装
 
-1. 确认手机为 **arm64-v8a** 且系统 ≥ Android 7.0（2017 年后的主流安卓机基本都满足；设置 → 关于手机可查看处理器信息）。
-2. 把 APK 下载 / 传到手机，用系统「文件管理」点击安装。
-3. 首次侧载需允许「安装未知来源应用」；部分国产 ROM 会弹出安全检测或“推荐应用市场”，请选择**「仍要安装 / 继续安装」**。
-4. 打开「WhaleLife 移植」。首次启动需从 APK 解压运行时、源码与内置插件（约 10–40 秒，低端机更久），请保持在前台并允许通知权限；完成后自动进入控制台。
-5. 默认**无访问密码**，密码框留空点「进入控制台 →」。
-6. 先到「模型」页添加你自己的服务商（API 地址、Key、模型名），再到对话页测试；人格「鲸鲸」会在首次启动时自动生成。
+1. 确认设备支持 `arm64-v8a`。用系统文件管理器打开 APK，核对文件来源后，按系统安装器提示操作。
+2. 打开「WhaleLife 移植」，建议允许通知。首次启动需要解压运行环境和插件，请保持应用在前台，等待控制台打开。
+3. 全新安装且未设置访问密码时，可留空进入。升级用户使用原密码。进入后建议先设置访问密码，保持仅本机访问。
+4. 打开「模型」，填写服务商的 API 地址、API Key 和模型名。回到对话页，给默认人格「鲸鲸」发一条消息。
+5. 需要 QQ、图库或文件管理时，再到「插件」页启用对应功能。**只聊天不必申请文件存储或 Shizuku 权限。**
 
-### 2. 用 ADB 安装（可选）
-
-仅在你手边有电脑、想用命令行安装或抓日志时需要：
+<details>
+<summary>可选：使用 ADB 覆盖安装</summary>
 
 ```bash
-adb install -r whalelife-0.1.44-android-arm64-r7.apk
+adb install -r whalelife-0.1.44-android-arm64-r11.apk
 ```
 
-- `INSTALL_FAILED_NO_MATCHING_ABIS`：手机不是 arm64，无法运行；
-- `INSTALL_FAILED_UPDATE_INCOMPATIBLE`：已有同包名但不同签名的版本，需先 `adb uninstall org.whalelife.port`（会清空数据）。
+- `INSTALL_FAILED_UPDATE_INCOMPATIBLE`：可能是同包名应用的签名不一致。请先保留旧版，核对安装包来源和签名，不要直接卸载。
+- `INSTALL_FAILED_NO_MATCHING_ABIS`：检查设备架构。本版不提供 32 位 ARM 或 x86 运行时。
 
-### 3. 日常使用与后台保活
+</details>
 
-- 通知栏常驻「WhaleLife · 运行中」：点按返回应用，点「停止」结束 Node 进程与服务。
-- 国产 ROM / 省电模式可能杀后台，建议将本应用加入**电池白名单、允许后台运行与自启动**，并在多任务界面加锁。
-- 控制台默认只监听 `127.0.0.1` 的随机空闲端口（写入 `config/config.json` 的 `web.port`），**不向局域网暴露**；若主动开启局域网访问，务必设置强密码，且不要在公共 Wi-Fi 下开启。
+### 通知与后台运行
 
----
+Android 8 及以上使用「**WhaleLife 运行状态**」通知渠道。点通知可回到控制台，点「停止」会结束 Node 进程和前台服务。
 
-## 内置插件（r7）
-
-首次启动或覆盖安装后自动释放到应用私有目录的 `plugins/`，在控制台「插件」页可启停；插件网络请求继承核心的 TLS 根证书与 DNS 兜底配置。
-
-| 插件 ID | 名称 | 版本 | Android 上的用法 |
-|---|---|---|---|
-| `qq` | QQ | 0.34.0 | 通过 **OneBot v11 正向 WebSocket** 连接外部机器人服务 |
-| `qq/qzone` | QQ 空间 | 0.5.3 | 依赖 QQ；浏览、识图、发表说说 |
-| `surf` | 网上冲浪 | 0.1.2 | 搜索、网页阅读、取图 |
-| `surf/bilibili` | B 站 | 0.2.11 | 依赖 surf；设置页扫码登录，推荐、动态、搜索、字幕、历史同步 |
-| `vision` | 视听理解 | 0.7.0 | 图片理解可用（WebAssembly 版 sharp）；视频/音频解码不可用 |
-| `autonomy` | 自主性 | 0.7.0 | 按设定时段与概率主动发起话题，可与 QQ 配合 |
-
-### QQ 如何接上
-
-Android 端没有桌面 QQ 托管，**需要自备一个已登录的 OneBot v11 服务**（如 NapCat / LLOneBot，可运行在电脑或同一局域网设备上）：
-
-1. 在该 OneBot 服务中开启正向 WebSocket，例如监听 `ws://<电脑IP>:8086/onebot`；
-2. 在 WhaleLife 控制台 → QQ 插件设置页，选择「连接已有 OneBot v11 服务」；
-3. 填入 `ws://` 地址、机器人 QQ 号、私聊白名单，并将对应权限设为可用；
-4. 保存后插件状态变为 `online` 即可收发私聊。
-
-### B 站如何登录
-
-在控制台 → B 站设置页点击登录生成二维码，用手机 B 站 App 扫码确认即可。
+如果下拉通知栏没有卡片，点应用内的「去开启通知」，检查系统的应用通知总开关、渠道开关和折叠设置。**顶部没有小图标，不一定表示服务已停止。** 如果锁屏后确实断开，再检查系统的后台运行和省电策略。
 
 ---
 
-## 已知限制与不足
+## 内置插件
 
-请安装前务必阅读：
+以下按使用入口统计，包含 QQ 空间和 B 站两个子插件。插件随 APK 一起提供，不需要先从插件市场下载。
 
-1. **仅 arm64-v8a**：不提供 32 位 / x86_64 运行时，32 位老机与 x86 模拟器无法运行。
-2. **QQ 需要外部 OneBot v11**：未打包 NapCat / 桌面 QQ；插件已打补丁使 Android 强制走外部连接模式。
-3. **插件市场不可用**：官方与社区发行包按 `process.platform` 匹配，只覆盖 `win32/x64`、`linux/x64`、`linux/arm64`，Android 上商店会提示「暂无适用的发行包」。这只影响在线安装与一键更新，不影响上述 6 个内置插件。
-4. **缺少官方「图库」插件**：QQ / QQ 空间中依赖图库的子项会自动跳过，不影响普通聊天。
-5. **视听理解仅支持图片**：`sharp` 使用官方 WebAssembly 版（无原生 arm64 绑定），性能低于原生；视频/音频解码依赖 ffmpeg，Android 端未打包。
-6. **其他不兼容项**：依赖 PowerShell、Python、ffmpeg、ComfyUI、Electron、全局热键的插件功能不可用。
-7. **不支持宿主自更新与官方启动器**：请勿在本体内点「检查宿主更新 / 更新本体」；升级请覆盖安装 APK，并保持**同一签名**。
-8. **targetSdk 28**：为允许从应用私有目录执行 Node 二进制而设定。Android 14+ 安装时会提示「此应用为旧版 Android 构建」，属正常现象；未来系统若彻底拦截旧 targetSdk，可能无法安装。
-9. **验证范围**：已在 Linux 上以 `process.platform='android'` 模拟完成完整启动、TLS、6 个插件加载、B 站二维码生成与 QQ OneBot 私聊链路测试；**尚未在真实 Android 设备上验证**，wasm sharp 在真机 arm64 上的性能未实测，欢迎反馈真机问题。
+| 插件 | 版本 | 主要用途 |
+|---|---|---|
+| QQ `qq` | 0.34.0 | 选择连接方式、人格和访问名单，收发消息 |
+| QQ 官方机器人 `qq-official` | 0.1.0 | 接入 QQ 开放平台，支持私聊、群内 @ 和最近对话管理 |
+| QQ 空间 `qq/qzone` | 0.5.3 | 浏览、识图、发表说说；需兼容的 QQ 接入方式 |
+| 网上冲浪 `surf` | 0.1.2 | 搜索、阅读网页、获取图片 |
+| B 站 `surf/bilibili` | 0.2.11 | 推荐、动态、搜索、字幕等，部分功能需登录 |
+| 视听理解 `vision` | 0.7.0 | 图片理解与处理；未内置 ffmpeg 音视频解码 |
+| 自主性 `autonomy` | 0.7.0 | 按设定时段和概率主动发起对话 |
+| 图库 `gallery` | 0.1.6 | 导入、管理表情和普通图片，查看缩略图与原图 |
+| 电脑与文件 `computer` | 0.5.0 | 文件操作、文档生成、Node.js 脚本及可选的 Shizuku 功能 |
 
----
+## 接入 QQ
 
-## 常见问题与排查
+### 方式一：QQ 官方机器人，无需电脑或 NapCat
 
-**Q：首次启动很久、卡在「正在启动」？**
-A：首次需解压约 150 MB 的运行时与源码，通常 10–40 秒；保持前台、不要立即锁屏或强杀，通知栏会显示进度。低端机可能更久，请耐心等待。
+1. 在 [QQ 开放平台](https://q.qq.com/) 创建机器人，取得自己的 `AppID` 和 `AppSecret`。
+2. 在控制台打开「QQ 官方机器人」，填写凭据，按实际环境选择是否使用沙箱，勾选启用并点「保存并应用」。
+3. 打开「QQ」插件，将连接方式设为「QQ 官方机器人（开放平台）」。人格可跟随网页当前选择，也可固定为指定人格。
+4. 核对访问名单后保存。私聊机器人，或在群里 **@机器人** 测试。可在「最近对话」中将用户、群或群成员加入黑名单或白名单。
 
-**Q：控制台白屏或一直加载不出来？**
-A：WebView 会在后台探测本地端口并自动重试；若长时间无响应，先下拉通知栏点「停止」，再重新打开应用。
+**黑名单模式默认放行未列出的人。** 如果只供自己或朋友使用，建议采用白名单并先添加允许的对象。官方机器人只接收群内 @ 它的消息，同一群的成员共享该群会话。主动消息受平台配额限制，官方通道不支持 QQ 空间。
 
-**Q：模型显示「连接不到模型 / 证书错误 / fetch failed」？**
-A：r7 已内置 TLS 根证书与 DNS 兜底。请先检查模型 API 地址是否填写完整（含 `https://` 与正确的 path）、Key 是否有效、模型名是否匹配；再确认手机网络能访问该服务商。
+### 方式二：已有 OneBot v11 服务
 
-**Q：插件页显示「暂无适用的发行包」？**
-A：这是 Android 平台没有官方发行包导致的正常提示，只影响在线安装/更新；内置的 6 个插件照常可用，会在「插件」页显示为已安装、运行中。
+如果已有 NapCat、LLOneBot 等服务，可在「QQ」插件选择「连接已有 OneBot v11 服务」，填写手机可访问的正向 WebSocket 地址、机器人 QQ 号和访问名单，再保存连接。APK 不包含桌面 QQ 或 NapCat。
 
-**Q：应用被系统杀后台？**
-A：把应用加入电池白名单、允许自启动与后台运行，并在多任务界面加锁；重新打开应用会自动拉起服务。
+## 图库与文件
 
-**Q：卸载会怎样？**
-A：卸载会删除应用私有目录中的全部配置、人格、记忆和日志（本应用未开启系统备份，无法恢复）；如需保留请先自行备份 `config/`、`memory/`、`logs/`、`plugins/`。
+### 图库
 
-**Q：如何抓日志反馈问题？**
-A：可开启 USB 调试后执行：
+在「图库」中先导入一张小图，检查缩略图和原图。支持 PNG、JPEG、WebP、GIF；单文件上限 25 MiB，单帧最多 4000 万像素。图库与视听理解共用 WebAssembly 版 `sharp`，处理大图或动图时可能占用较多内存。
 
-```bash
-adb logcat -d | grep -iE "whalelife|AndroidRuntime" | tail -100
-```
+### 电脑与文件
+
+先在「授权与设置」中仅勾选需要的读写能力并保存，再使用默认工作目录。访问共享目录时，可按需申请存储权限；Android 分区存储仍可能限制部分路径。
+
+> [!WARNING]
+> Android 版没有 Windows 版的离线隔离沙箱。「仅指定工作目录」约束文件工具和文件映射，**不能限制脚本的全部行为**。Node.js 脚本可以使用应用权限访问文件和网络。不要运行来源不明的代码。
+
+### 可选：Shizuku 授权
+
+1. 按 [Shizuku 官方指南](https://shizuku.rikka.app/zh-hans/guide/setup/) 启动服务，可根据设备条件选择无线调试、ADB 或已有的 root 环境。
+2. 在应用内打开「电脑与文件 → Android / Shizuku」，点「授权 Shizuku」，核对申请授权的应用后确认。
+3. 返回插件页刷新状态。Shizuku 的系统授权和插件内的执行、触控开关分开管理，只开启你需要的能力。
+
+触控会作用于**当前前台界面**：点击对应轻触，右键对应长按，拖动和滚动通过滑动模拟。没有独立可见的鼠标光标，也不提供 Windows 浏览器协作专窗。请勿在支付或权限确认界面测试。
 
 ---
 
 ## 更新与卸载
 
-- **升级**：直接覆盖安装新版 APK（`adb install -r` 或点 APK 安装），**必须使用同一签名**；资源版本变化时首次启动会重新解压核心程序，但保留 `config/`、`memory/`、`logs/`、`plugins/` 等用户数据。
-- **停止**：下拉通知栏点「WhaleLife · 运行中」卡片里的「停止」，或系统设置 → 应用 → 强行停止。
-- **卸载**：`adb uninstall org.whalelife.port` 或桌面长按卸载（会清空全部数据）。
+| 想更新什么 | 操作方式 |
+|---|---|
+| WhaleLife 本体 | 控制台 → 更新。下载上游源码包后校验、应用 Android 适配补丁并试运行；检查失败时保留旧版，试运行失败可回退 |
+| Android 外壳、Node.js、内置插件 | 从 Releases 下载同签名新版 APK，直接覆盖安装 |
 
----
+覆盖升级时，安装器按资源修订号刷新内置文件，并跳过插件的 `data/` 目录。重要配置、人格、记忆和图库请提前备份。应用未启用 Android 系统自动备份，**卸载或清除应用数据会删除应用私有目录中的资料**。
+
+## 验证情况与已知限制
+
+| 项目 | r11 验证结果 |
+|---|---|
+| 安装包 | v2/v3 签名、对齐、ZIP 完整性检查通过；4,106 个打包资源与工程逐项比对一致 |
+| 离线测试 | 24 项通过，包括文件读写、Node.js 输入输出、权限限制、图片缩略图和模拟触控 |
+| 真机确认 | Shizuku 能正常授权 |
+| 仍待真机验证 | Shizuku Shell 执行、触控方向与旋转坐标、锁屏后台、共享存储、真实大图处理和升级数据保留 |
+
+- 模拟测试使用了 4000 × 3000 的合成图片和模拟 Shizuku 服务，不代表全部功能已在真机跑通。本轮未实连 QQ 开放平台或上游新版本。
+- 插件市场可能提示「暂无适用的发行包」，影响在线安装和更新，不代表内置插件缺失。
+- `targetSdk 28` 属于旧目标版本，新系统可能提示兼容性风险或限制安装。依赖 PowerShell、Electron 等桌面环境的功能不适用于 Android。
+
+## 常见问题
+
+**为什么装了 r11，控制台仍显示 0.1.44？**  
+`0.1.44` 是随包本体版本。到系统「应用信息」查看 APK 版本，r11 对应 `0.1.44.11`。
+
+**打开后一直白屏或停在启动页？**  
+首次解压需要时间。先检查剩余空间和通知中的状态；若长时间无响应，点通知里的「停止」再重新打开。不要把清除数据作为第一步。
+
+**模型提示 `fetch failed` 或证书错误？**  
+检查 API 地址是否包含正确的协议和路径、密钥是否有效、模型名是否匹配，再确认手机网络能访问服务商。内置根证书和备用 DNS 不能解决所有网络问题。
+
+**QQ 私聊正常，群消息却没反应？**  
+官方通道需要在群里 @机器人。再检查机器人是否具备相应群聊权限，以及群或成员是否被访问名单拦截。
+
+**Shizuku 已授权，为什么不能给 Shell 传文件？**  
+授权不代表 Shell 能访问应用私有目录。r11 不向 Shizuku Shell 提供输入输出文件映射。需要处理工作目录里的文件时，请使用文件工具或 Node.js。
 
 ## 隐私与安全
 
-- 服务默认只监听 `127.0.0.1` 的随机空闲端口，只有本机 WebView 能访问，不向局域网或公网暴露。
-- 模型 API Key、配置、聊天记忆、日志以明文保存在应用私有目录（未 root 的其他应用无法读取）；请勿在已 root 或与他人共用的设备上存放敏感 Key。
-- 应用不包含任何远程控制、后门或统计 SDK，也不内置任何模型凭据；核心功能会按你的配置访问模型服务商、插件源及 GitHub，请自行评估网络策略。
-- 应用未开启系统备份（`allowBackup=false`），换机不会自动迁移数据。
-
----
+- 本地控制台默认监听 `127.0.0.1`。回环地址不等于身份验证，建议设置访问密码，不要将控制台暴露到公网。
+- 配置、模型密钥、记忆和日志保存在应用私有目录。使用在线模型、QQ、搜索或更新功能时，相关数据会按配置发送给对应服务。**本地运行控制台不等于模型离线运行。**
+- [反馈问题](https://github.com/zys12315/WhaleLife-Android-/issues) 时请注明机型、系统版本、安装方式、复现步骤和错误提示。截图或日志请先遮住 API Key、AppSecret、账号和聊天内容。
 
 ## 从源码构建
 
-需要 JDK 17+、Android build-tools（aapt2 / d8 / zipalign / apksigner）与 `android.jar`（API 35）：
+完整工程包为 `whalelife-android-r11-source.zip`，含运行时与插件依赖。如果使用轻量仓库，请先按工程内的 `BUILD.md` 用原版 r11 APK 恢复缺少的资源。两种源码包均不包含发布签名私钥。
+
+构建使用 Bash、JDK 17、Android SDK Platform 35、Build Tools 35、Python 3.10+ 和 `zip`，不依赖 Gradle。准备好自己的签名文件，在工程根目录执行：
 
 ```bash
-BUILD_TOOLS=/path/to/build-tools/35.0.0 \
-ANDROID_JAR=/path/to/platforms/android-35/android.jar \
-./scripts/build_apk.sh
+export BUILD_TOOLS="$ANDROID_SDK_ROOT/build-tools/35.0.0"
+export ANDROID_JAR="$ANDROID_SDK_ROOT/platforms/android-35/android.jar"
+export KEYSTORE=/path/to/your-signing.jks
+export KEY_ALIAS=your_alias
+bash scripts/build_apk.sh
 ```
 
-构建脚本不依赖 Gradle，产出 `dist/whalelife-0.1.44-android-arm64-r7.apk` 并校验签名。工程结构、运行时与插件释放逻辑详见仓库内 `README.md` 与 `INSTALL.md`；更新 `assets/` 后需同步提升 `RuntimeInstaller` 中的对应修订号（`REVISION` / `SOURCE_REVISION` / `CERT_REVISION` / `PLUGIN_REVISION`）。
-
----
+产物位于 `dist/`。自行签名的 APK 不能直接覆盖签名不同的已安装版本。使用 Node.js 24 可运行 `node scripts/test-android.mjs` 复测离线项目。
 
 ## 许可与致谢
 
-- **WhaleLife 原项目**：AGPL-3.0-only，附加条款见原项目 `LICENSE-ADDITIONAL`，来源见 `NOTICE.md`；感谢原作者及社区的杰出工作。
-- **本移植外壳代码**：同样按 AGPL-3.0-only 提供。
-- **Node.js 运行时**：来自 [Termux](https://termux.dev/) 发行版；OpenSSL、ICU、SQLite 等第三方库遵循各自许可。
-- **内置插件**：来自各自作者（QQ、QQ 空间、网上冲浪、B 站、视听理解、自主性），遵循随包附带的许可文件；`sharp` 使用官方 WebAssembly 版（`@img/sharp-wasm32`）。
-
-> 使用本项目即表示你同意遵守上述所有许可证与附加条款；请勿将本移植用于任何违法违规用途。
+- **原项目**：[WhaleLife](https://github.com/iinukami/whalelife) · Copyright (c) 2026 iinukami and contributors。原项目采用 AGPL-3.0-only，另有第 7 条附加条款。请保留 `NOTICE.md`、`LICENSE` 和 `LICENSE-ADDITIONAL`。
+- **Android 移植**：本版为社区修改版，并非原作者发布或背书。移植外壳同样按 AGPL-3.0-only 提供，修改说明见源码包内的 `NOTICE-ANDROID.md`。
+- **运行时与依赖**：感谢 [Termux](https://termux.dev/)、[Shizuku](https://github.com/RikkaApps/Shizuku)、[sharp](https://sharp.pixelplumbing.com/) 及各插件作者。第三方组件遵循各自许可，详见 `THIRD_PARTY_NOTICES.md` 和随包许可文件。
 
 ---
 
 ## English Summary
 
-Unofficial community port of **WhaleLife v0.1.44** to Android (arm64-v8a only, Android 7.0+). The APK bundles the Termux Node.js 24 runtime and the original source, launches a local web console on `127.0.0.1`, and ships with 6 pre-adapted plugins (QQ via OneBot v11, QZone, Surf, Bilibili, Vision, Autonomy). No root / Termux / PC required. See the sections above for install steps, plugin usage, and known limitations. This is **not** an official release and is unrelated to the original authors.
+**WhaleLife Android r11** is an unofficial port of WhaleLife v0.1.44 for 64-bit ARM devices running Android 7.0 or later. It bundles Node.js 24, a local web console, and nine plugins. Bring your own model API credentials. Basic chat requires no PC, root, Termux installation, or Shizuku.
 
-v0.1.44下载链接：
-https://release-assets.githubusercontent.com/github-production-release-asset/1520538010/411002a5-4f98-4dc5-818f-bd71d7abeab0?sp=r&sv=2018-11-09&sr=b&spr=https&se=2027-01-01T15%3A17%3A20Z&rscd=attachment%3B+filename%3Dwhalelife.-0.1.44-android-arm64-.apk&rsct=application%2Fvnd.android.package-archive&skoid=96c2d410-5711-43a1-aedd-ab1947aa7ab0&sktid=398a6654-997b-47e9-b12b-9515b896b4de&skt=2027-01-01T14%3A17%3A11Z&ske=2027-01-01T15%3A17%3A20Z&sks=b&skv=2018-11-09&sig=wldZrquo5YSnMWb1F11xAMr9nJx1HWt7XfRRXwH8zqI%3D&jwt=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJnaXRodWIuY29tIiwiYXVkIjoicmVsZWFzZS1hc3NldHMuZ2l0aHVidXNlcmNvbnRlbnQuY29tIiwia2V5Ijoia2V5MSIsImV4cCI6MTc5ODgxNTI5MSwibmJmIjoxNzk4ODEzNDkxLCJwYXRoIjoicmVsZWFzZWFzc2V0cHJvZHVjdGlvbi5ibG9iLmNvcmUud2luZG93cy5uZXQifQ.O-xH2R6IZusQGwxwD_zVAQCOHnqZqZ0IZlhKgKVpXCY&response-content-disposition=attachment%3B%20filename%3Dwhalelife.-0.1.44-android-arm64-.apk&response-content-type=application%2Fvnd.android.package-archive
+r11 fixes missing Shizuku dependencies and restricts script execution and touch requests to web sessions. Shizuku authorization has been confirmed on a physical device; live shell execution and touch gestures still need testing. In-app updates cover the WhaleLife core only. Install a same-signature APK to update the Android shell and bundled plugins.
